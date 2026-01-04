@@ -33,7 +33,42 @@
 
 <h3>{{ month }}</h3>
 
-{% import "_query_table.html" as querytable with context %}
+{# Income/Funds Summary Table #}
+<table class="sortable">
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th class="num">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in bootstrap.top[1] %}
+    <tr>
+      <td>{{ row.Name }}</td>
+      <td class="num" {% if row.Amount < 0 %}style="color: var(--color-budget-negative, #c00);"{% endif %}>{{ "%.2f"|format(row.Amount) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
 
-{{ querytable.querytable(ledger, None, bootstrap.top[0], bootstrap.top[1]) }}
-{{ querytable.querytable(ledger, None, bootstrap.envelopes[0], bootstrap.envelopes[1]) }}
+{# Envelope Budget Table #}
+<table class="sortable">
+  <thead>
+    <tr>
+      <th>Account</th>
+      <th class="num">Budgeted</th>
+      <th class="num">Activity</th>
+      <th class="num">Available</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in bootstrap.envelopes[1] %}
+    <tr>
+      <td>{{ row.Account }}</td>
+      <td class="num">{{ "%.2f"|format(row.Budgeted) }}</td>
+      <td class="num" {% if row.Activity < 0 %}style="color: var(--color-budget-negative, #c00);"{% endif %}>{{ "%.2f"|format(row.Activity) }}</td>
+      <td class="num" {% if row.Available < 0 %}style="color: var(--color-budget-negative, #c00);"{% endif %}>{{ "%.2f"|format(row.Available) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

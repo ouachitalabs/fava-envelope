@@ -262,6 +262,9 @@ class EnvelopeBudget(FavaExtensionBase):
 
         df = df.fillna(Decimal(0.00))
 
+        # Apply allocations from custom "envelope" "allocate" directives
+        self._apply_allocations(df, months)
+
         # Set available
         for index, row in df.iterrows():
             for index2, month in enumerate(months):
@@ -282,6 +285,42 @@ class EnvelopeBudget(FavaExtensionBase):
                             row[month, "budgeted"] + row[month, "activity"]
                         )
         return df
+
+    def _apply_allocations(self, df: pd.DataFrame, months: list[str]) -> None:
+        """Apply budget allocations from custom "envelope" "allocate" directives."""
+        for entry in self.ledger.all_entries:
+            if not isinstance(entry, data.Custom):
+                continue
+            if entry.type != "envelope":
+                continue
+            if len(entry.values) < 3:
+                continue
+            if entry.values[0].value != "allocate":
+                continue
+
+            # Parse the allocation: account and amount
+            account = entry.values[1].value
+            try:
+                alloc_amount = Decimal(str(entry.values[2].value))
+            except (ValueError, TypeError):
+                continue
+
+            month_str = f"{entry.date.year}-{entry.date.month:02}"
+
+            # Only apply if month is in our budget range
+            if month_str not in months:
+                continue
+
+            # Ensure the account row exists
+            if account not in df.index:
+                for m in months:
+                    df.loc[account, (m, "budgeted")] = Decimal(0)
+                    df.loc[account, (m, "activity")] = Decimal(0)
+                    df.loc[account, (m, "available")] = Decimal(0)
+
+            # Add the allocation to the budgeted column
+            current = df.loc[account, (month_str, "budgeted")]
+            df.loc[account, (month_str, "budgeted")] = current + alloc_amount
 
     def calc_budget_accconut_activity(
         self, cfg
