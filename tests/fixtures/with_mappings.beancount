@@ -1,0 +1,39 @@
+option "title" "Budget with Mappings"
+option "operating_currency" "USD"
+
+2024-01-01 open Assets:Checking USD
+2024-01-01 open Expenses:Food:Groceries USD
+2024-01-01 open Expenses:Food:Restaurant USD
+2024-01-01 open Expenses:Food:Coffee USD
+2024-01-01 open Expenses:Transport:Gas USD
+2024-01-01 open Expenses:Transport:Parking USD
+2024-01-01 open Income:Salary USD
+
+2024-01-01 custom "envelope" "start date" "2024-01"
+2024-01-01 custom "envelope" "budget account" "Assets:Checking"
+2024-01-01 custom "envelope" "mapping" "Expenses:Food:.*" "Expenses:Food"
+2024-01-01 custom "envelope" "mapping" "Expenses:Transport:.*" "Expenses:Transport"
+
+2024-01-05 * "Employer" "Salary"
+    Income:Salary    -2000.00 USD
+    Assets:Checking   2000.00 USD
+
+2024-01-10 * "Grocery Store" "Groceries"
+    Expenses:Food:Groceries  50.00 USD
+    Assets:Checking         -50.00 USD
+
+2024-01-12 * "Restaurant" "Lunch"
+    Expenses:Food:Restaurant  20.00 USD
+    Assets:Checking          -20.00 USD
+
+2024-01-15 * "Coffee Shop" "Coffee"
+    Expenses:Food:Coffee   5.00 USD
+    Assets:Checking       -5.00 USD
+
+2024-01-16 * "Gas Station" "Gas"
+    Expenses:Transport:Gas  40.00 USD
+    Assets:Checking        -40.00 USD
+
+2024-01-18 * "Downtown" "Parking"
+    Expenses:Transport:Parking  10.00 USD
+    Assets:Checking            -10.00 USD

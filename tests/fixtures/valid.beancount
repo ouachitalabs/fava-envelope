@@ -1,0 +1,9 @@
+option "title" "Test Ledger"
+option "operating_currency" "USD"
+
+2024-01-01 open Assets:Bank:Checking USD
+2024-01-01 open Expenses:Food USD
+
+2024-01-15 * "Grocery Store" "Groceries"
+  Expenses:Food  50.00 USD
+  Assets:Bank:Checking

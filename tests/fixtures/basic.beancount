@@ -1,0 +1,23 @@
+option "title" "Test Budget"
+option "operating_currency" "USD"
+
+2024-01-01 open Assets:Checking USD
+2024-01-01 open Expenses:Food USD
+2024-01-01 open Expenses:Transport USD
+2024-01-01 open Expenses:Housing USD
+2024-01-01 open Income:Salary USD
+
+2024-01-01 custom "envelope" "start date" "2024-01"
+2024-01-01 custom "envelope" "budget account" "Assets:Checking"
+
+2024-01-15 * "Employer" "Salary"
+    Income:Salary    -5000.00 USD
+    Assets:Checking   5000.00 USD
+
+2024-01-20 * "Grocery Store" "Groceries"
+    Expenses:Food      150.00 USD
+    Assets:Checking   -150.00 USD
+
+2024-01-25 * "Gas Station" "Fuel"
+    Expenses:Transport  75.00 USD
+    Assets:Checking    -75.00 USD

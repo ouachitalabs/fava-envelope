@@ -1,0 +1,24 @@
+option "title" "Multi-Currency Budget"
+option "operating_currency" "USD"
+
+2024-01-01 open Assets:Checking USD
+2024-01-01 open Expenses:Travel USD
+2024-01-01 open Income:Salary USD
+
+2024-01-01 custom "envelope" "start date" "2024-01"
+2024-01-01 custom "envelope" "budget account" "Assets:Checking"
+
+2024-01-01 price EUR 1.10 USD
+2024-01-01 price GBP 1.25 USD
+
+2024-01-05 * "Employer" "Salary"
+    Income:Salary    -3000.00 USD
+    Assets:Checking   3000.00 USD
+
+2024-01-15 * "Hotel Paris" "Hotel"
+    Expenses:Travel     200.00 EUR @ 1.10 USD
+    Assets:Checking    -220.00 USD
+
+2024-01-20 * "Restaurant London" "Dinner"
+    Expenses:Travel     50.00 GBP @ 1.25 USD
+    Assets:Checking    -62.50 USD

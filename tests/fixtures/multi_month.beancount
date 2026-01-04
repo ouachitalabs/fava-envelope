@@ -1,0 +1,38 @@
+option "title" "Multi-Month Budget"
+option "operating_currency" "USD"
+
+2024-01-01 open Assets:Checking USD
+2024-01-01 open Expenses:Food USD
+2024-01-01 open Expenses:Transport USD
+2024-01-01 open Income:Salary USD
+
+2024-01-01 custom "envelope" "start date" "2024-01"
+2024-01-01 custom "envelope" "budget account" "Assets:Checking"
+2024-01-01 custom "envelope" "allocate" "Expenses:Food" 200.00
+
+; January - Under budget (50 leftover)
+2024-01-05 * "Employer" "Salary"
+    Income:Salary    -2000.00 USD
+    Assets:Checking   2000.00 USD
+
+2024-01-15 * "Grocery Store" "Groceries"
+    Expenses:Food      150.00 USD
+    Assets:Checking   -150.00 USD
+
+; February - Over budget
+2024-02-05 * "Employer" "Salary"
+    Income:Salary    -2000.00 USD
+    Assets:Checking   2000.00 USD
+
+2024-02-15 * "Fancy Restaurant" "Dinner"
+    Expenses:Food      300.00 USD
+    Assets:Checking   -300.00 USD
+
+; March - Normal spending
+2024-03-05 * "Employer" "Salary"
+    Income:Salary    -2000.00 USD
+    Assets:Checking   2000.00 USD
+
+2024-03-15 * "Grocery Store" "Groceries"
+    Expenses:Food      180.00 USD
+    Assets:Checking   -180.00 USD

@@ -1,0 +1,27 @@
+option "title" "Multiple Budgets"
+option "operating_currency" "USD"
+
+2024-01-01 open Assets:US:Checking USD
+2024-01-01 open Assets:EU:Checking EUR
+2024-01-01 open Expenses:US:Food USD
+2024-01-01 open Expenses:EU:Food EUR
+2024-01-01 open Income:US:Salary USD
+2024-01-01 open Income:EU:Salary EUR
+
+; Note: Multi-budget configuration would be in fava extension config, not custom directives
+
+2024-01-05 * "US Employer" "Salary"
+    Income:US:Salary    -3000.00 USD
+    Assets:US:Checking   3000.00 USD
+
+2024-01-10 * "US Grocery" "Groceries"
+    Expenses:US:Food       100.00 USD
+    Assets:US:Checking    -100.00 USD
+
+2024-01-05 * "EU Employer" "Salary"
+    Income:EU:Salary    -2500.00 EUR
+    Assets:EU:Checking   2500.00 EUR
+
+2024-01-10 * "EU Grocery" "Groceries"
+    Expenses:EU:Food       80.00 EUR
+    Assets:EU:Checking    -80.00 EUR
