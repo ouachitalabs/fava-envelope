@@ -138,24 +138,12 @@ def sample_envelope_df() -> pd.DataFrame:
     df.loc["Expenses:Transport", ("2024-02", "activity")] = Decimal("-150.00")
     df.loc["Expenses:Transport", ("2024-02", "available")] = Decimal("70.00")
 
-    df.loc["Expenses:Entertainment", ("2024-01", "budgeted")] = Decimal(
-        "100.00"
-    )
-    df.loc["Expenses:Entertainment", ("2024-01", "activity")] = Decimal(
-        "-120.00"
-    )
-    df.loc["Expenses:Entertainment", ("2024-01", "available")] = Decimal(
-        "-20.00"
-    )
-    df.loc["Expenses:Entertainment", ("2024-02", "budgeted")] = Decimal(
-        "150.00"
-    )
-    df.loc["Expenses:Entertainment", ("2024-02", "activity")] = Decimal(
-        "-80.00"
-    )
-    df.loc["Expenses:Entertainment", ("2024-02", "available")] = Decimal(
-        "70.00"
-    )
+    df.loc["Expenses:Entertainment", ("2024-01", "budgeted")] = Decimal("100.00")
+    df.loc["Expenses:Entertainment", ("2024-01", "activity")] = Decimal("-120.00")
+    df.loc["Expenses:Entertainment", ("2024-01", "available")] = Decimal("-20.00")
+    df.loc["Expenses:Entertainment", ("2024-02", "budgeted")] = Decimal("150.00")
+    df.loc["Expenses:Entertainment", ("2024-02", "activity")] = Decimal("-80.00")
+    df.loc["Expenses:Entertainment", ("2024-02", "available")] = Decimal("70.00")
 
     return df
 
@@ -281,9 +269,7 @@ class TestEnvelopeTableColumnSchema:
 
     def test_column_names_correct(self, sample_envelope_df):
         """Column schema should have Account, Budgeted, Activity, Available."""
-        types, rows = generate_envelope_query_tables(
-            sample_envelope_df, "2024-01"
-        )
+        types, rows = generate_envelope_query_tables(sample_envelope_df, "2024-01")
 
         column_names = [t[0] for t in types]
         expected_columns = ["Account", "Budgeted", "Activity", "Available"]
@@ -305,26 +291,20 @@ class TestEnvelopeTableRowGeneration:
 
     def test_one_row_per_envelope(self, sample_envelope_df):
         """Each envelope in DataFrame should produce exactly one row."""
-        types, rows = generate_envelope_query_tables(
-            sample_envelope_df, "2024-01"
-        )
+        types, rows = generate_envelope_query_tables(sample_envelope_df, "2024-01")
 
         # sample_envelope_df has 3 envelopes
         assert len(rows) == 3
 
     def test_single_envelope_produces_single_row(self, single_envelope_df):
         """DataFrame with one envelope should produce one row."""
-        types, rows = generate_envelope_query_tables(
-            single_envelope_df, "2024-06"
-        )
+        types, rows = generate_envelope_query_tables(single_envelope_df, "2024-06")
 
         assert len(rows) == 1
 
     def test_account_names_extracted_from_index(self, sample_envelope_df):
         """Account names should come from DataFrame index."""
-        types, rows = generate_envelope_query_tables(
-            sample_envelope_df, "2024-01"
-        )
+        types, rows = generate_envelope_query_tables(sample_envelope_df, "2024-01")
 
         account_names = {row["Account"] for row in rows}
         expected_accounts = {
@@ -341,33 +321,25 @@ class TestEnvelopeTableValueExtraction:
 
     def test_budgeted_values_extracted_correctly(self, single_envelope_df):
         """Budgeted column should extract from (month, 'budgeted')."""
-        types, rows = generate_envelope_query_tables(
-            single_envelope_df, "2024-06"
-        )
+        types, rows = generate_envelope_query_tables(single_envelope_df, "2024-06")
 
         assert rows[0]["Budgeted"] == Decimal("150.00")
 
     def test_activity_values_extracted_correctly(self, single_envelope_df):
         """Activity column should extract from (month, 'activity')."""
-        types, rows = generate_envelope_query_tables(
-            single_envelope_df, "2024-06"
-        )
+        types, rows = generate_envelope_query_tables(single_envelope_df, "2024-06")
 
         assert rows[0]["Activity"] == Decimal("-125.50")
 
     def test_available_values_extracted_correctly(self, single_envelope_df):
         """Available column should extract from (month, 'available')."""
-        types, rows = generate_envelope_query_tables(
-            single_envelope_df, "2024-06"
-        )
+        types, rows = generate_envelope_query_tables(single_envelope_df, "2024-06")
 
         assert rows[0]["Available"] == Decimal("24.50")
 
     def test_all_values_from_correct_month(self, sample_envelope_df):
         """All values should come from the specified month."""
-        types, rows = generate_envelope_query_tables(
-            sample_envelope_df, "2024-02"
-        )
+        types, rows = generate_envelope_query_tables(sample_envelope_df, "2024-02")
 
         # Find Food envelope row
         food_row = next(r for r in rows if r["Account"] == "Expenses:Food")
@@ -379,9 +351,7 @@ class TestEnvelopeTableValueExtraction:
 
     def test_negative_available_values_preserved(self, sample_envelope_df):
         """Negative available values should be preserved correctly."""
-        types, rows = generate_envelope_query_tables(
-            sample_envelope_df, "2024-01"
-        )
+        types, rows = generate_envelope_query_tables(sample_envelope_df, "2024-01")
 
         # Entertainment is overspent in January
         entertainment_row = next(

@@ -1,0 +1,694 @@
+{% set budget_id = request.args.get('budget', '0') | int %}
+{% set debts = extension.get_debt_accounts(budget_id) %}
+{% set bootstrap = extension.bootstrap(budget_id, '') %}
+
+{# Link CSS and JS assets #}
+<link rel="stylesheet" href="{{ url_for('static', filename='envelope-budget.css', **{"u": extension_name}) }}">
+<script src="{{ url_for('static', filename='envelope-budget.js', **{"u": extension_name}) }}" defer></script>
+
+{# Navigation Tabs #}
+<div class="envelope-nav">
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id) }}" class="envelope-nav-item">
+    Dashboard
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, page='analytics') }}" class="envelope-nav-item">
+    Analytics
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, page='savings') }}" class="envelope-nav-item">
+    Savings
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, page='debt') }}" class="envelope-nav-item active">
+    Debt
+  </a>
+</div>
+
+{# Budget Selector #}
+<div class="headerline">
+  {% for budget in bootstrap.budgets %}
+  <h3>
+    {%- if budget_id == loop.index0 -%}
+      {{ budget.name }}
+    {%- else -%}
+      <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=loop.index0, page='debt') }}">{{ budget.name }}</a>
+    {%- endif -%}
+  </h3>
+  {% endfor %}
+</div>
+
+{# Current Debt Accounts Table #}
+<div class="envelope-table-container">
+  <h3>Current Debt Accounts</h3>
+  <table class="envelope-table">
+    <thead>
+      <tr>
+        <th>Account</th>
+        <th class="numeric">Balance</th>
+        <th class="numeric">Currency</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if debts and debts|length > 0 %}
+        {% for debt in debts %}
+        <tr>
+          <td>{{ debt.account }}</td>
+          <td class="numeric budget-negative">{{ "%.2f"|format(debt.balance) }}</td>
+          <td class="numeric">{{ debt.currency }}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="3" style="text-align: center; color: #666; padding: 2rem;">
+            No debt accounts found. Debt accounts are typically under Liabilities.
+          </td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+{# Debt Payoff Calculator #}
+<div class="envelope-debt-calculator">
+  <h3>Debt Payoff Calculator</h3>
+  <p style="color: #666; margin-bottom: 1.5rem;">
+    Calculate how long it will take to pay off your debts using either the Snowball (lowest balance first) or Avalanche (highest interest rate first) strategy.
+  </p>
+
+  <form id="payoff-form" onsubmit="return false;">
+    {# Strategy Selection #}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label">Payoff Strategy</label>
+      <div style="display: flex; gap: 1.5rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="radio" name="strategy" value="snowball" checked>
+          <span>Snowball (Pay off smallest balance first)</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="radio" name="strategy" value="avalanche">
+          <span>Avalanche (Pay off highest interest rate first)</span>
+        </label>
+      </div>
+    </div>
+
+    {# Monthly Payment Input #}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label" for="monthly-payment">
+        Total Monthly Payment
+      </label>
+      <input
+        type="number"
+        id="monthly-payment"
+        class="envelope-form-input"
+        placeholder="e.g., 500"
+        step="0.01"
+        min="0"
+        required
+        style="max-width: 300px;"
+      >
+      <div class="envelope-form-help">
+        Total amount you can put toward debt each month (in addition to minimum payments)
+      </div>
+    </div>
+
+    {# Interest Rates - Dynamically Generated #}
+    {% if debts and debts|length > 0 %}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label">Interest Rates (% APR)</label>
+      <div class="envelope-debt-input-grid">
+        {% for debt in debts %}
+        <div>
+          <label style="font-size: 0.85rem; color: #666; margin-bottom: 0.25rem; display: block;">
+            {{ debt.account }}
+          </label>
+          <input
+            type="number"
+            class="envelope-form-input interest-rate-input"
+            data-account="{{ debt.account }}"
+            data-balance="{{ debt.balance }}"
+            placeholder="e.g., 18.99"
+            step="0.01"
+            min="0"
+            max="100"
+            required
+          >
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Calculate Button #}
+    <button type="button" class="envelope-btn envelope-btn-primary" onclick="calculatePayoff()">
+      Calculate Payoff
+    </button>
+  </form>
+
+  {# Results Display #}
+  <div id="results" class="envelope-debt-results" style="display: none;">
+    <h4 style="margin-top: 0; margin-bottom: 1rem;">Payoff Results</h4>
+    <div class="envelope-debt-result-item">
+      <span class="envelope-debt-result-label">Strategy Used:</span>
+      <span class="envelope-debt-result-value" id="result-strategy">-</span>
+    </div>
+    <div class="envelope-debt-result-item">
+      <span class="envelope-debt-result-label">Months to Payoff:</span>
+      <span class="envelope-debt-result-value highlight" id="result-months">-</span>
+    </div>
+    <div class="envelope-debt-result-item">
+      <span class="envelope-debt-result-label">Total Interest Paid:</span>
+      <span class="envelope-debt-result-value" id="result-interest">-</span>
+    </div>
+    <div class="envelope-debt-result-item">
+      <span class="envelope-debt-result-label">Total Amount Paid:</span>
+      <span class="envelope-debt-result-value" id="result-total">-</span>
+    </div>
+    <div class="envelope-debt-result-item">
+      <span class="envelope-debt-result-label">Payoff Date:</span>
+      <span class="envelope-debt-result-value" id="result-date">-</span>
+    </div>
+
+    {# Chart Container #}
+    <div style="margin-top: 1.5rem;">
+      <canvas id="payoff-chart" style="max-height: 300px;"></canvas>
+    </div>
+  </div>
+</div>
+
+{# One-Time Payment Simulator #}
+<div class="envelope-debt-calculator" style="margin-top: 2rem;">
+  <h3>One-Time Payment Simulator</h3>
+  <p style="color: #666; margin-bottom: 1.5rem;">
+    See how a one-time extra payment affects your payoff timeline and total interest paid.
+  </p>
+
+  <form id="simulator-form" onsubmit="return false;">
+    {# Strategy Selection #}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label">Payoff Strategy</label>
+      <div style="display: flex; gap: 1.5rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="radio" name="sim-strategy" value="snowball" checked>
+          <span>Snowball</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+          <input type="radio" name="sim-strategy" value="avalanche">
+          <span>Avalanche</span>
+        </label>
+      </div>
+    </div>
+
+    {# Monthly Payment Input #}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label" for="sim-monthly-payment">
+        Total Monthly Payment
+      </label>
+      <input
+        type="number"
+        id="sim-monthly-payment"
+        class="envelope-form-input"
+        placeholder="e.g., 500"
+        step="0.01"
+        min="0"
+        required
+        style="max-width: 300px;"
+      >
+    </div>
+
+    {# Extra Payment Amount #}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label" for="extra-payment">
+        One-Time Extra Payment Amount
+      </label>
+      <input
+        type="number"
+        id="extra-payment"
+        class="envelope-form-input"
+        placeholder="e.g., 1000"
+        step="0.01"
+        min="0"
+        required
+        style="max-width: 300px;"
+      >
+      <div class="envelope-form-help">
+        Amount of extra payment to apply
+      </div>
+    </div>
+
+    {# Extra Payment Month #}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label" for="extra-payment-month">
+        Apply Extra Payment in Month
+      </label>
+      <input
+        type="number"
+        id="extra-payment-month"
+        class="envelope-form-input"
+        placeholder="e.g., 1"
+        step="1"
+        min="1"
+        value="1"
+        required
+        style="max-width: 300px;"
+      >
+      <div class="envelope-form-help">
+        Month number when extra payment will be made (1 = next month)
+      </div>
+    </div>
+
+    {# Interest Rates - Dynamically Generated #}
+    {% if debts and debts|length > 0 %}
+    <div class="envelope-form-group">
+      <label class="envelope-form-label">Interest Rates (% APR)</label>
+      <div class="envelope-debt-input-grid">
+        {% for debt in debts %}
+        <div>
+          <label style="font-size: 0.85rem; color: #666; margin-bottom: 0.25rem; display: block;">
+            {{ debt.account }}
+          </label>
+          <input
+            type="number"
+            class="envelope-form-input sim-interest-rate-input"
+            data-account="{{ debt.account }}"
+            data-balance="{{ debt.balance }}"
+            placeholder="e.g., 18.99"
+            step="0.01"
+            min="0"
+            max="100"
+            required
+          >
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Calculate Button #}
+    <button type="button" class="envelope-btn envelope-btn-primary" onclick="simulatePayoff()">
+      Simulate Payoff
+    </button>
+  </form>
+
+  {# Simulator Results Display #}
+  <div id="simulator-results" class="envelope-debt-results" style="display: none;">
+    <h4 style="margin-top: 0; margin-bottom: 1rem;">Simulation Results</h4>
+
+    <div style="background: #e8f5e9; padding: 1rem; border-radius: 4px; margin-bottom: 1rem;">
+      <h5 style="margin: 0 0 0.5rem 0; color: #2e7d32;">With Extra Payment</h5>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem;">
+        <div>
+          <span style="font-size: 0.85rem; color: #666;">Months to Payoff:</span>
+          <strong id="sim-months-with" style="display: block; font-size: 1.1rem; color: #2e7d32;">-</strong>
+        </div>
+        <div>
+          <span style="font-size: 0.85rem; color: #666;">Total Interest:</span>
+          <strong id="sim-interest-with" style="display: block; font-size: 1.1rem; color: #2e7d32;">-</strong>
+        </div>
+      </div>
+    </div>
+
+    <div style="background: #fff3e0; padding: 1rem; border-radius: 4px; margin-bottom: 1rem;">
+      <h5 style="margin: 0 0 0.5rem 0; color: #f57c00;">Without Extra Payment</h5>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem;">
+        <div>
+          <span style="font-size: 0.85rem; color: #666;">Months to Payoff:</span>
+          <strong id="sim-months-without" style="display: block; font-size: 1.1rem; color: #f57c00;">-</strong>
+        </div>
+        <div>
+          <span style="font-size: 0.85rem; color: #666;">Total Interest:</span>
+          <strong id="sim-interest-without" style="display: block; font-size: 1.1rem; color: #f57c00;">-</strong>
+        </div>
+      </div>
+    </div>
+
+    <div style="background: var(--envelope-bg-light); padding: 1rem; border-radius: 4px;">
+      <h5 style="margin: 0 0 0.5rem 0; color: var(--envelope-primary);">Savings</h5>
+      <div class="envelope-debt-result-item" style="border: none; padding: 0.5rem 0;">
+        <span class="envelope-debt-result-label">Months Saved:</span>
+        <span class="envelope-debt-result-value highlight" id="sim-months-saved">-</span>
+      </div>
+      <div class="envelope-debt-result-item" style="border: none; padding: 0.5rem 0;">
+        <span class="envelope-debt-result-label">Interest Saved:</span>
+        <span class="envelope-debt-result-value highlight" id="sim-interest-saved">-</span>
+      </div>
+    </div>
+
+    {# Comparison Chart #}
+    <div style="margin-top: 1.5rem;">
+      <canvas id="simulator-chart" style="max-height: 300px;"></canvas>
+    </div>
+  </div>
+</div>
+
+{# JavaScript for Calculations #}
+<script>
+/**
+ * Calculate debt payoff using snowball or avalanche method
+ */
+async function calculatePayoff() {
+  try {
+    const budget_id = {{ budget_id }};
+    const strategy = document.querySelector('input[name="strategy"]:checked').value;
+    const monthly = parseFloat(document.getElementById('monthly-payment').value);
+
+    if (!monthly || monthly <= 0) {
+      alert('Please enter a valid monthly payment amount');
+      return;
+    }
+
+    // Gather interest rates
+    const rates = {};
+    const rateInputs = document.querySelectorAll('.interest-rate-input');
+    let validRates = true;
+
+    rateInputs.forEach(input => {
+      const rate = parseFloat(input.value);
+      if (!rate || rate < 0) {
+        validRates = false;
+        return;
+      }
+      rates[input.dataset.account] = {
+        rate: rate,
+        balance: parseFloat(input.dataset.balance)
+      };
+    });
+
+    if (!validRates) {
+      alert('Please enter valid interest rates for all accounts');
+      return;
+    }
+
+    // Perform client-side calculation
+    const result = performDebtCalculation(rates, monthly, strategy);
+
+    // Display results
+    displayResults(result);
+
+  } catch (error) {
+    console.error('Error calculating payoff:', error);
+    alert('An error occurred while calculating. Please check your inputs.');
+  }
+}
+
+/**
+ * Simulate debt payoff with extra payment
+ */
+async function simulatePayoff() {
+  try {
+    const strategy = document.querySelector('input[name="sim-strategy"]:checked').value;
+    const monthly = parseFloat(document.getElementById('sim-monthly-payment').value);
+    const extraAmount = parseFloat(document.getElementById('extra-payment').value);
+    const extraMonth = parseInt(document.getElementById('extra-payment-month').value);
+
+    if (!monthly || monthly <= 0) {
+      alert('Please enter a valid monthly payment amount');
+      return;
+    }
+
+    if (!extraAmount || extraAmount <= 0) {
+      alert('Please enter a valid extra payment amount');
+      return;
+    }
+
+    if (!extraMonth || extraMonth < 1) {
+      alert('Please enter a valid month number');
+      return;
+    }
+
+    // Gather interest rates
+    const rates = {};
+    const rateInputs = document.querySelectorAll('.sim-interest-rate-input');
+    let validRates = true;
+
+    rateInputs.forEach(input => {
+      const rate = parseFloat(input.value);
+      if (rate === null || rate === undefined || rate < 0) {
+        validRates = false;
+        return;
+      }
+      rates[input.dataset.account] = {
+        rate: rate,
+        balance: parseFloat(input.dataset.balance)
+      };
+    });
+
+    if (!validRates) {
+      alert('Please enter valid interest rates for all accounts');
+      return;
+    }
+
+    // Calculate without extra payment
+    const resultWithout = performDebtCalculation(rates, monthly, strategy);
+
+    // Calculate with extra payment
+    const resultWith = performDebtCalculation(rates, monthly, strategy, extraAmount, extraMonth);
+
+    // Display comparison
+    displaySimulatorResults(resultWithout, resultWith);
+
+  } catch (error) {
+    console.error('Error simulating payoff:', error);
+    alert('An error occurred while simulating. Please check your inputs.');
+  }
+}
+
+/**
+ * Perform debt payoff calculation
+ */
+function performDebtCalculation(rates, monthlyPayment, strategy, extraPayment = 0, extraPaymentMonth = 0) {
+  // Convert rates object to array
+  const debts = Object.keys(rates).map(account => ({
+    account: account,
+    balance: rates[account].balance,
+    rate: rates[account].rate / 100 / 12 // Convert APR to monthly rate
+  }));
+
+  // Sort debts based on strategy
+  if (strategy === 'snowball') {
+    debts.sort((a, b) => a.balance - b.balance);
+  } else { // avalanche
+    debts.sort((a, b) => b.rate - a.rate);
+  }
+
+  let month = 0;
+  let totalInterest = 0;
+  const balanceHistory = [];
+  let activeDebts = debts.map(d => ({ ...d }));
+
+  while (activeDebts.length > 0 && month < 600) { // Safety limit
+    month++;
+    let remainingPayment = monthlyPayment;
+
+    // Apply extra payment if this is the extra payment month
+    if (extraPaymentMonth > 0 && month === extraPaymentMonth) {
+      remainingPayment += extraPayment;
+    }
+
+    // Apply interest to all debts
+    activeDebts.forEach(debt => {
+      const interest = debt.balance * debt.rate;
+      debt.balance += interest;
+      totalInterest += interest;
+    });
+
+    // Make minimum payments (assume 2% or $25, whichever is greater, for each debt)
+    const minPayments = activeDebts.map(debt => {
+      const minPayment = Math.max(debt.balance * 0.02, Math.min(25, debt.balance));
+      return { debt, payment: minPayment };
+    });
+
+    // Apply minimum payments
+    minPayments.forEach(({ debt, payment }) => {
+      const actualPayment = Math.min(payment, debt.balance);
+      debt.balance -= actualPayment;
+      remainingPayment -= actualPayment;
+    });
+
+    // Apply remaining payment to first debt (based on strategy)
+    if (remainingPayment > 0 && activeDebts.length > 0) {
+      const targetDebt = activeDebts[0];
+      const payment = Math.min(remainingPayment, targetDebt.balance);
+      targetDebt.balance -= payment;
+    }
+
+    // Remove paid-off debts
+    activeDebts = activeDebts.filter(debt => debt.balance > 0.01);
+
+    // Record total balance
+    const totalBalance = activeDebts.reduce((sum, debt) => sum + debt.balance, 0);
+    balanceHistory.push(totalBalance);
+  }
+
+  // Calculate payoff date
+  const today = new Date();
+  const payoffDate = new Date(today.setMonth(today.getMonth() + month));
+
+  return {
+    strategy: strategy.charAt(0).toUpperCase() + strategy.slice(1),
+    months: month,
+    totalInterest: totalInterest,
+    totalPaid: debts.reduce((sum, d) => sum + d.balance, 0) + totalInterest,
+    payoffDate: payoffDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long' }),
+    balanceHistory: balanceHistory
+  };
+}
+
+/**
+ * Display calculation results
+ */
+async function displayResults(data) {
+  document.getElementById('result-strategy').textContent = data.strategy;
+  document.getElementById('result-months').textContent = data.months;
+  document.getElementById('result-interest').textContent = '$' + data.totalInterest.toFixed(2);
+  document.getElementById('result-total').textContent = '$' + data.totalPaid.toFixed(2);
+  document.getElementById('result-date').textContent = data.payoffDate;
+
+  // Show results
+  document.getElementById('results').style.display = 'block';
+
+  // Create chart
+  await window.EnvelopeBudget.loadChartJS();
+
+  const canvas = document.getElementById('payoff-chart');
+  const ctx = canvas.getContext('2d');
+
+  // Destroy existing chart if any
+  if (window.payoffChart) {
+    window.payoffChart.destroy();
+  }
+
+  // Create labels
+  const labels = data.balanceHistory.map((_, i) => `Month ${i + 1}`);
+
+  window.payoffChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Total Debt Balance',
+        data: data.balanceHistory,
+        borderColor: '#dc2626',
+        backgroundColor: 'rgba(220, 38, 38, 0.1)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        title: {
+          display: true,
+          text: 'Debt Payoff Progress',
+          font: { size: 14, weight: 'bold' }
+        },
+        legend: {
+          display: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return '$' + value.toFixed(0);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Scroll to results
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/**
+ * Display simulator comparison results
+ */
+async function displaySimulatorResults(resultWithout, resultWith) {
+  document.getElementById('sim-months-with').textContent = resultWith.months;
+  document.getElementById('sim-interest-with').textContent = '$' + resultWith.totalInterest.toFixed(2);
+
+  document.getElementById('sim-months-without').textContent = resultWithout.months;
+  document.getElementById('sim-interest-without').textContent = '$' + resultWithout.totalInterest.toFixed(2);
+
+  const monthsSaved = resultWithout.months - resultWith.months;
+  const interestSaved = resultWithout.totalInterest - resultWith.totalInterest;
+
+  document.getElementById('sim-months-saved').textContent = monthsSaved + ' months';
+  document.getElementById('sim-interest-saved').textContent = '$' + interestSaved.toFixed(2);
+
+  // Show results
+  document.getElementById('simulator-results').style.display = 'block';
+
+  // Create comparison chart
+  await window.EnvelopeBudget.loadChartJS();
+
+  const canvas = document.getElementById('simulator-chart');
+  const ctx = canvas.getContext('2d');
+
+  // Destroy existing chart if any
+  if (window.simulatorChart) {
+    window.simulatorChart.destroy();
+  }
+
+  // Create labels (use the longer timeline)
+  const maxMonths = Math.max(resultWithout.balanceHistory.length, resultWith.balanceHistory.length);
+  const labels = Array.from({ length: maxMonths }, (_, i) => `Month ${i + 1}`);
+
+  window.simulatorChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Without Extra Payment',
+          data: resultWithout.balanceHistory,
+          borderColor: '#f57c00',
+          backgroundColor: 'rgba(245, 124, 0, 0.1)',
+          borderWidth: 2,
+          fill: false,
+          tension: 0.3
+        },
+        {
+          label: 'With Extra Payment',
+          data: resultWith.balanceHistory,
+          borderColor: '#2e7d32',
+          backgroundColor: 'rgba(46, 125, 50, 0.1)',
+          borderWidth: 2,
+          fill: false,
+          tension: 0.3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        title: {
+          display: true,
+          text: 'Payoff Comparison',
+          font: { size: 14, weight: 'bold' }
+        },
+        legend: {
+          display: true,
+          position: 'top'
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return '$' + value.toFixed(0);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Scroll to results
+  document.getElementById('simulator-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>

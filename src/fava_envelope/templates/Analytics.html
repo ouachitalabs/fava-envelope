@@ -1,0 +1,259 @@
+{% set budget_id = request.args.get('budget', '0') | int %}
+
+{% set month = request.args.get('month') %}
+{% if not month%}
+{% set month = extension.get_budget_months(budget_id)[-1] %}
+{% endif %}
+
+{% set bootstrap = extension.bootstrap(budget_id, month) %}
+{% set spending_trends = extension.get_spending_trends_data(budget_id) %}
+{% set budget_vs_actual = extension.get_budget_vs_actual_data(budget_id) %}
+{% set category_breakdown = extension.get_category_breakdown(budget_id, month) %}
+
+{# Link CSS and JS assets #}
+<link rel="stylesheet" href="{{ url_for('static', filename='envelope-budget.css', **{"u": extension_name}) }}">
+<script src="{{ url_for('static', filename='envelope-budget.js', **{"u": extension_name}) }}" defer></script>
+
+{# Budget Selector #}
+<div class="headerline">
+  {% for budget in bootstrap.budgets %}
+  <h3>
+    {%- if budget_id == loop.index0 -%}
+      {{ budget.name }}
+    {%- else -%}
+      <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=loop.index0) }}">{{ budget.name }}</a>
+    {%- endif -%}
+  </h3>
+  {% endfor %}
+</div>
+
+{# Navigation Tabs #}
+<div class="envelope-nav">
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, month=month) }}" class="envelope-nav-item">
+    Dashboard
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, month=month) }}#analytics" class="envelope-nav-item active">
+    Analytics
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, month=month) }}#savings" class="envelope-nav-item">
+    Savings
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, month=month) }}#debt" class="envelope-nav-item">
+    Debt
+  </a>
+</div>
+
+{# Month Selector #}
+<div class="headerline">
+  {% for m in bootstrap.months %}
+  <h3>
+    {%- if month == m -%}
+      {{ m }}
+    {%- else -%}
+      <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, month=m) }}#analytics">{{ m }}</a>
+    {%- endif -%}
+  </h3>
+  {% endfor %}
+</div>
+
+<h3>Analytics - {{ month }}</h3>
+
+{# Chart 1: Spending Trends Over Time (Line Chart) #}
+<div class="envelope-chart-container">
+  <div class="envelope-chart-header">
+    <h4 class="envelope-chart-title">Spending Trends Over Time</h4>
+    <div class="envelope-chart-actions">
+      <button class="envelope-btn envelope-btn-small" id="export-spending-trends">Export</button>
+    </div>
+  </div>
+  <div class="envelope-chart-wrapper">
+    <canvas id="spendingTrendsChart" class="envelope-chart-canvas"></canvas>
+  </div>
+</div>
+
+{# Chart 2: Budget vs Actual (Bar Chart) #}
+<div class="envelope-chart-container">
+  <div class="envelope-chart-header">
+    <h4 class="envelope-chart-title">Budget vs Actual - {{ month }}</h4>
+    <div class="envelope-chart-actions">
+      <button class="envelope-btn envelope-btn-small" id="export-budget-vs-actual">Export</button>
+    </div>
+  </div>
+  <div class="envelope-chart-wrapper">
+    <canvas id="budgetVsActualChart" class="envelope-chart-canvas"></canvas>
+  </div>
+</div>
+
+{# Chart 3: Category Breakdown (Bar Chart) #}
+<div class="envelope-chart-container">
+  <div class="envelope-chart-header">
+    <h4 class="envelope-chart-title">Category Spending Breakdown - {{ month }}</h4>
+    <div class="envelope-chart-actions">
+      <button class="envelope-btn envelope-btn-small" id="export-category-breakdown">Export</button>
+    </div>
+  </div>
+  <div class="envelope-chart-wrapper">
+    <canvas id="categoryBreakdownChart" class="envelope-chart-canvas"></canvas>
+  </div>
+</div>
+
+{# Initialize Charts #}
+<script>
+  // Wait for Chart.js to load and then create charts
+  (async function() {
+    try {
+      // Load Chart.js library
+      await EnvelopeBudget.loadChartJS();
+
+      // Data from backend (convert Python to JSON)
+      const spendingTrendsData = {{ spending_trends | tojson }};
+      const budgetVsActualData = {{ budget_vs_actual | tojson }};
+      const categoryBreakdownData = {{ category_breakdown | tojson }};
+
+      // Chart 1: Spending Trends Over Time (Line Chart)
+      const spendingTrendsChart = EnvelopeBudget.createLineChart('#spendingTrendsChart', {
+        labels: spendingTrendsData.labels,
+        datasets: spendingTrendsData.datasets.map((dataset, index) => ({
+          label: dataset.label,
+          data: dataset.data,
+          fill: false,
+          tension: 0.3
+        })),
+        options: {
+          plugins: {
+            title: {
+              display: false
+            },
+            legend: {
+              display: true,
+              position: 'top'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return '$' + value.toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Chart 2: Budget vs Actual (Bar Chart)
+      const budgetVsActualChart = EnvelopeBudget.createBarChart('#budgetVsActualChart', {
+        labels: budgetVsActualData.labels,
+        datasets: [
+          {
+            label: 'Budgeted',
+            data: budgetVsActualData.budgeted,
+            backgroundColor: 'rgba(8, 145, 178, 0.6)',
+            borderColor: 'rgba(8, 145, 178, 1)',
+            borderWidth: 1
+          },
+          {
+            label: 'Actual',
+            data: budgetVsActualData.actual,
+            backgroundColor: 'rgba(37, 99, 235, 0.6)',
+            borderColor: 'rgba(37, 99, 235, 1)',
+            borderWidth: 1
+          }
+        ],
+        options: {
+          plugins: {
+            title: {
+              display: false
+            },
+            legend: {
+              display: true,
+              position: 'top'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return '$' + value.toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Chart 3: Category Breakdown (Horizontal Bar Chart)
+      const categoryBreakdownChart = EnvelopeBudget.createBarChart('#categoryBreakdownChart', {
+        labels: categoryBreakdownData.labels,
+        datasets: [{
+          label: 'Spending',
+          data: categoryBreakdownData.data,
+          backgroundColor: categoryBreakdownData.data.map((_, index) => {
+            const colors = [
+              'rgba(37, 99, 235, 0.6)',
+              'rgba(22, 163, 74, 0.6)',
+              'rgba(234, 88, 12, 0.6)',
+              'rgba(147, 51, 234, 0.6)',
+              'rgba(8, 145, 178, 0.6)',
+              'rgba(220, 38, 38, 0.6)',
+              'rgba(107, 114, 128, 0.6)'
+            ];
+            return colors[index % colors.length];
+          }),
+          borderColor: categoryBreakdownData.data.map((_, index) => {
+            const colors = [
+              'rgba(37, 99, 235, 1)',
+              'rgba(22, 163, 74, 1)',
+              'rgba(234, 88, 12, 1)',
+              'rgba(147, 51, 234, 1)',
+              'rgba(8, 145, 178, 1)',
+              'rgba(220, 38, 38, 1)',
+              'rgba(107, 114, 128, 1)'
+            ];
+            return colors[index % colors.length];
+          }),
+          borderWidth: 1
+        }],
+        options: {
+          indexAxis: 'y',
+          plugins: {
+            title: {
+              display: false
+            },
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return '$' + value.toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Setup export buttons
+      document.getElementById('export-spending-trends').addEventListener('click', function() {
+        EnvelopeBudget.exportChartAsPNG(spendingTrendsChart, 'spending-trends-{{ month }}');
+      });
+
+      document.getElementById('export-budget-vs-actual').addEventListener('click', function() {
+        EnvelopeBudget.exportChartAsPNG(budgetVsActualChart, 'budget-vs-actual-{{ month }}');
+      });
+
+      document.getElementById('export-category-breakdown').addEventListener('click', function() {
+        EnvelopeBudget.exportChartAsPNG(categoryBreakdownChart, 'category-breakdown-{{ month }}');
+      });
+
+    } catch (error) {
+      console.error('Error initializing charts:', error);
+    }
+  })();
+</script>

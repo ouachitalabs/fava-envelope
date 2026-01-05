@@ -88,9 +88,7 @@ class TestSingleBudgetMinimalConfig:
 
         assert result.budgets[0].start_date == datetime.date(2000, 1, 1)
 
-    def test_minimal_budget_has_empty_name_when_not_specified(
-        self, mock_extension
-    ):
+    def test_minimal_budget_has_empty_name_when_not_specified(self, mock_extension):
         """Given a budget without name, expect empty string."""
         mock_extension.config = {"budgets": [{}]}
 
@@ -120,9 +118,7 @@ class TestStartDateParsing:
 
     def test_valid_start_date_parsed_correctly(self, mock_extension):
         """Given a valid YYYY-MM date, expect correct date object."""
-        mock_extension.config = {
-            "budgets": [{"name": "Test", "start date": "2023-06"}]
-        }
+        mock_extension.config = {"budgets": [{"name": "Test", "start date": "2023-06"}]}
 
         result = mock_extension.read_extension_config()
 
@@ -130,9 +126,7 @@ class TestStartDateParsing:
 
     def test_start_date_january(self, mock_extension):
         """Given January date, expect correct parsing."""
-        mock_extension.config = {
-            "budgets": [{"name": "Test", "start date": "2024-01"}]
-        }
+        mock_extension.config = {"budgets": [{"name": "Test", "start date": "2024-01"}]}
 
         result = mock_extension.read_extension_config()
 
@@ -140,9 +134,7 @@ class TestStartDateParsing:
 
     def test_start_date_december(self, mock_extension):
         """Given December date, expect correct parsing."""
-        mock_extension.config = {
-            "budgets": [{"name": "Test", "start date": "2024-12"}]
-        }
+        mock_extension.config = {"budgets": [{"name": "Test", "start date": "2024-12"}]}
 
         result = mock_extension.read_extension_config()
 
@@ -150,9 +142,7 @@ class TestStartDateParsing:
 
     def test_invalid_date_format_raises_value_error(self, mock_extension):
         """Given invalid date format, expect ValueError."""
-        mock_extension.config = {
-            "budgets": [{"name": "Test", "start date": "06-2023"}]
-        }
+        mock_extension.config = {"budgets": [{"name": "Test", "start date": "06-2023"}]}
 
         with pytest.raises(ValueError):
             mock_extension.read_extension_config()
@@ -177,9 +167,7 @@ class TestStartDateParsing:
 
     def test_invalid_month_raises_error(self, mock_extension):
         """Given invalid month number, expect ValueError."""
-        mock_extension.config = {
-            "budgets": [{"name": "Test", "start date": "2023-13"}]
-        }
+        mock_extension.config = {"budgets": [{"name": "Test", "start date": "2023-13"}]}
 
         with pytest.raises(ValueError):
             mock_extension.read_extension_config()
@@ -191,9 +179,7 @@ class TestBudgetAccountsRegex:
     def test_budget_accounts_compiled_as_regex(self, mock_extension):
         """Given budget accounts, expect compiled regex patterns."""
         mock_extension.config = {
-            "budgets": [
-                {"name": "Test", "budget accounts": ["Assets:Checking"]}
-            ]
+            "budgets": [{"name": "Test", "budget accounts": ["Assets:Checking"]}]
         }
 
         result = mock_extension.read_extension_config()
@@ -204,9 +190,7 @@ class TestBudgetAccountsRegex:
     def test_budget_accounts_regex_matches_exact(self, mock_extension):
         """Given exact account pattern, expect exact match."""
         mock_extension.config = {
-            "budgets": [
-                {"name": "Test", "budget accounts": ["Assets:Checking"]}
-            ]
+            "budgets": [{"name": "Test", "budget accounts": ["Assets:Checking"]}]
         }
 
         result = mock_extension.read_extension_config()
@@ -247,10 +231,7 @@ class TestBudgetAccountsRegex:
         result = mock_extension.read_extension_config()
 
         assert len(result.budgets[0].budget_accounts) == 3
-        assert all(
-            isinstance(p, re.Pattern)
-            for p in result.budgets[0].budget_accounts
-        )
+        assert all(isinstance(p, re.Pattern) for p in result.budgets[0].budget_accounts)
 
     def test_invalid_regex_raises_error(self, mock_extension):
         """Given invalid regex pattern, expect re.error."""
@@ -280,9 +261,7 @@ class TestMappings:
             "budgets": [
                 {
                     "name": "Test",
-                    "mappings": [
-                        {"from": "Expenses:Food:.*", "to": "Expenses:Food"}
-                    ],
+                    "mappings": [{"from": "Expenses:Food:.*", "to": "Expenses:Food"}],
                 }
             ]
         }
@@ -300,9 +279,7 @@ class TestMappings:
             "budgets": [
                 {
                     "name": "Test",
-                    "mappings": [
-                        {"from": "Expenses:Food:.*", "to": "Expenses:Food"}
-                    ],
+                    "mappings": [{"from": "Expenses:Food:.*", "to": "Expenses:Food"}],
                 }
             ]
         }
@@ -320,9 +297,7 @@ class TestMappings:
             "budgets": [
                 {
                     "name": "Test",
-                    "mappings": [
-                        {"from": "Expenses:Food:.*", "to": "Expenses:Food"}
-                    ],
+                    "mappings": [{"from": "Expenses:Food:.*", "to": "Expenses:Food"}],
                 }
             ]
         }
@@ -450,12 +425,12 @@ class TestMultipleBudgets:
         result = mock_extension.read_extension_config()
 
         assert result.budgets[0].budget_accounts[0].match("Assets:Personal:Checking")
-        assert not result.budgets[0].budget_accounts[0].match(
-            "Assets:Business:Checking"
+        assert (
+            not result.budgets[0].budget_accounts[0].match("Assets:Business:Checking")
         )
         assert result.budgets[1].budget_accounts[0].match("Assets:Business:Checking")
-        assert not result.budgets[1].budget_accounts[0].match(
-            "Assets:Personal:Checking"
+        assert (
+            not result.budgets[1].budget_accounts[0].match("Assets:Personal:Checking")
         )
 
 
@@ -486,9 +461,7 @@ class TestDefaultValues:
                     "start date": "2023-01",
                     "budget accounts": ["Assets:EUR:.*"],
                     "inc account": "Income:Salary",
-                    "mappings": [
-                        {"from": "Expenses:.*", "to": "Expenses:General"}
-                    ],
+                    "mappings": [{"from": "Expenses:.*", "to": "Expenses:General"}],
                 }
             ]
         }

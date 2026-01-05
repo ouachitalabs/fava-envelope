@@ -1,0 +1,267 @@
+{% set budget_id = request.args.get('budget', '0') | int %}
+{% set summary = extension.get_savings_summary(budget_id) %}
+{% set income_expenses = extension.get_income_vs_expenses_data(budget_id) %}
+{% set savings_rate = extension.get_savings_rate_data(budget_id) %}
+
+{# Link CSS and JS assets #}
+<link rel="stylesheet" href="{{ url_for('static', filename='envelope-budget.css', **{"u": extension_name}) }}">
+<script src="{{ url_for('static', filename='envelope-budget.js', **{"u": extension_name}) }}" defer></script>
+
+{# Navigation Tabs #}
+<div class="envelope-nav">
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id) }}" class="envelope-nav-item">
+    Dashboard
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='Analytics', budget=budget_id) }}" class="envelope-nav-item">
+    Analytics
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='Savings', budget=budget_id) }}" class="envelope-nav-item active">
+    Savings
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='Debt', budget=budget_id) }}" class="envelope-nav-item">
+    Debt
+  </a>
+</div>
+
+{# Budget Selector #}
+<div class="headerline">
+  {% for budget in extension.budgets %}
+  <h3>
+    {%- if budget_id == loop.index0 -%}
+      {{ budget.name }}
+    {%- else -%}
+      <a href="{{ url_for('extension_report', extension_name='Savings', budget=loop.index0) }}">{{ budget.name }}</a>
+    {%- endif -%}
+  </h3>
+  {% endfor %}
+</div>
+
+<h2 style="margin-top: 2rem; margin-bottom: 1.5rem;">Savings Rate Dashboard</h2>
+
+{# Summary Statistics Grid #}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+  <div class="envelope-stat-card">
+    <div class="envelope-stat-label">Total Saved</div>
+    <div class="envelope-stat-value">${{ "%.2f"|format(summary.total_saved) }}</div>
+  </div>
+
+  <div class="envelope-stat-card">
+    <div class="envelope-stat-label">Average Monthly Savings</div>
+    <div class="envelope-stat-value">${{ "%.2f"|format(summary.avg_monthly) }}</div>
+  </div>
+
+  <div class="envelope-stat-card">
+    <div class="envelope-stat-label">Current Savings Rate</div>
+    <div class="envelope-stat-value">{{ "%.1f"|format(summary.current_rate) }}%</div>
+  </div>
+
+  <div class="envelope-stat-card">
+    <div class="envelope-stat-label">Best Month</div>
+    <div class="envelope-stat-value">{{ "%.1f"|format(summary.best_month.rate) }}%</div>
+    <div style="font-size: 0.9rem; color: #666; margin-top: 0.25rem;">
+      {{ summary.best_month.month }}
+    </div>
+  </div>
+</div>
+
+{# Income vs Expenses Chart #}
+<div class="envelope-chart-container">
+  <div class="envelope-chart-header">
+    <h3 class="envelope-chart-title">Income vs Expenses Over Time</h3>
+    <div class="envelope-chart-actions">
+      <button class="envelope-btn envelope-btn-small" onclick="EnvelopeBudget.exportChartAsPNG(incomeExpensesChart, 'income-vs-expenses')">
+        Export PNG
+      </button>
+    </div>
+  </div>
+  <div class="envelope-chart-wrapper">
+    <canvas id="incomeExpensesChart" class="envelope-chart-canvas"></canvas>
+  </div>
+</div>
+
+{# Savings Rate Trend Chart #}
+<div class="envelope-chart-container">
+  <div class="envelope-chart-header">
+    <h3 class="envelope-chart-title">Savings Rate Trend</h3>
+    <div class="envelope-chart-actions">
+      <button class="envelope-btn envelope-btn-small" onclick="EnvelopeBudget.exportChartAsPNG(savingsRateChart, 'savings-rate-trend')">
+        Export PNG
+      </button>
+    </div>
+  </div>
+  <div class="envelope-chart-wrapper">
+    <canvas id="savingsRateChart" class="envelope-chart-canvas"></canvas>
+  </div>
+</div>
+
+{# Initialize Charts #}
+<script>
+(async function() {
+  // Wait for Chart.js to load
+  await EnvelopeBudget.loadChartJS();
+
+  // Chart colors from the EnvelopeBudget library
+  const COLORS = {
+    income: '#16a34a',      // Green
+    expenses: '#dc2626',    // Red
+    savings: '#2563eb',     // Blue
+    average: '#9333ea',     // Purple
+    background: {
+      income: 'rgba(22, 163, 74, 0.1)',
+      expenses: 'rgba(220, 38, 38, 0.1)',
+      savings: 'rgba(37, 99, 235, 0.1)',
+      average: 'rgba(147, 51, 234, 0.1)'
+    }
+  };
+
+  // Income vs Expenses Chart
+  const incomeExpensesData = {{ income_expenses | tojson }};
+  const incomeExpensesChart = EnvelopeBudget.createLineChart('#incomeExpensesChart', {
+    labels: incomeExpensesData.labels,
+    datasets: [
+      {
+        label: 'Income',
+        data: incomeExpensesData.income,
+        borderColor: COLORS.income,
+        backgroundColor: COLORS.background.income,
+        fill: false,
+        borderWidth: 2,
+        tension: 0.3,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      },
+      {
+        label: 'Expenses',
+        data: incomeExpensesData.expenses,
+        borderColor: COLORS.expenses,
+        backgroundColor: COLORS.background.expenses,
+        fill: false,
+        borderWidth: 2,
+        tension: 0.3,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }
+    ],
+    options: {
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              label += '$' + context.parsed.y.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              });
+              return label;
+            }
+          }
+        },
+        legend: {
+          display: true,
+          position: 'top'
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return '$' + value.toLocaleString();
+            }
+          },
+          grid: {
+            color: 'rgba(0, 0, 0, 0.05)'
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          }
+        }
+      }
+    }
+  });
+
+  // Savings Rate Chart
+  const savingsRateData = {{ savings_rate | tojson }};
+  const avgRate = savingsRateData.average;
+
+  // Create array of average values (one for each month)
+  const averageLineData = new Array(savingsRateData.labels.length).fill(avgRate);
+
+  const savingsRateChart = EnvelopeBudget.createLineChart('#savingsRateChart', {
+    labels: savingsRateData.labels,
+    datasets: [
+      {
+        label: 'Savings Rate',
+        data: savingsRateData.rates,
+        borderColor: COLORS.savings,
+        backgroundColor: COLORS.background.savings,
+        fill: true,
+        borderWidth: 2,
+        tension: 0.3,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      },
+      {
+        label: 'Average (' + avgRate.toFixed(1) + '%)',
+        data: averageLineData,
+        borderColor: COLORS.average,
+        backgroundColor: 'transparent',
+        fill: false,
+        borderWidth: 2,
+        borderDash: [5, 5],
+        tension: 0,
+        pointRadius: 0,
+        pointHoverRadius: 0
+      }
+    ],
+    options: {
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              label += context.parsed.y.toFixed(1) + '%';
+              return label;
+            }
+          }
+        },
+        legend: {
+          display: true,
+          position: 'top'
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: {
+            callback: function(value) {
+              return value + '%';
+            }
+          },
+          grid: {
+            color: 'rgba(0, 0, 0, 0.05)'
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          }
+        }
+      }
+    }
+  });
+
+  // Make charts available globally for export
+  window.incomeExpensesChart = incomeExpensesChart;
+  window.savingsRateChart = savingsRateChart;
+})();
+</script>
