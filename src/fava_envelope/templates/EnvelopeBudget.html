@@ -7,18 +7,45 @@
 
 {% set bootstrap = extension.bootstrap(budget_id, month) %}
 
+{# Link CSS and JS assets #}
+<link rel="stylesheet" href="{{ url_for('static', filename='envelope-budget.css', **{"u": extension_name}) }}">
+<script src="{{ url_for('static', filename='envelope-budget.js', **{"u": extension_name}) }}" defer></script>
+
+{# Navigation Tabs #}
+<nav class="envelope-nav" role="navigation" aria-label="Envelope Budget Navigation">
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=budget_id, month=month) }}"
+     class="envelope-nav-item active"
+     aria-current="page">
+    Dashboard
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', page='analytics', budget=budget_id, month=month) }}"
+     class="envelope-nav-item">
+    Analytics
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', page='savings', budget=budget_id, month=month) }}"
+     class="envelope-nav-item">
+    Savings
+  </a>
+  <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', page='debt', budget=budget_id, month=month) }}"
+     class="envelope-nav-item">
+    Debt
+  </a>
+</nav>
+
+{# Budget Selector #}
 <div class="headerline">
   {% for budget in bootstrap.budgets %}
   <h3>
     {%- if budget_id == loop.index0 -%}
       {{ budget.name }}
     {%- else -%}
-      <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=loop.index0) }}">{{ budget.name }}</a>
+      <a href="{{ url_for('extension_report', extension_name='EnvelopeBudget', budget=loop.index0, month=month) }}">{{ budget.name }}</a>
     {%- endif -%}
   </h3>
   {% endfor %}
 </div>
 
+{# Month Selector #}
 <div class="headerline">
   {% for m in bootstrap.months %}
   <h3>
@@ -31,44 +58,160 @@
   {% endfor %}
 </div>
 
+{# Current Month Display #}
 <h3>{{ month }}</h3>
 
-{# Income/Funds Summary Table #}
-<table class="sortable">
-  <thead>
-    <tr>
-      <th>Category</th>
-      <th class="num">Amount</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for row in bootstrap.top[1] %}
-    <tr>
-      <td>{{ row.Name }}</td>
-      <td class="num" {% if row.Amount < 0 %}style="color: var(--color-budget-negative, #c00);"{% endif %}>{{ "%.2f"|format(row.Amount) }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+{# Income/Funds Summary Section #}
+<div class="envelope-dashboard-section envelope-mb-3">
+  <h4 class="envelope-dashboard-section-title">Income & Funds Summary</h4>
+  <div class="envelope-table-container">
+    <table class="envelope-table sortable" data-sortable>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th class="num numeric">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in bootstrap.top[1] %}
+        <tr>
+          <td>{{ row.Name }}</td>
+          <td class="num numeric {% if row.Amount < 0 %}budget-negative{% elif row.Amount > 0 %}budget-positive{% endif %}">
+            {{ "%.2f"|format(row.Amount) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 
-{# Envelope Budget Table #}
-<table class="sortable">
-  <thead>
-    <tr>
-      <th>Account</th>
-      <th class="num">Budgeted</th>
-      <th class="num">Activity</th>
-      <th class="num">Available</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for row in bootstrap.envelopes[1] %}
-    <tr>
-      <td>{{ row.Account }}</td>
-      <td class="num">{{ "%.2f"|format(row.Budgeted) }}</td>
-      <td class="num" {% if row.Activity < 0 %}style="color: var(--color-budget-negative, #c00);"{% endif %}>{{ "%.2f"|format(row.Activity) }}</td>
-      <td class="num" {% if row.Available < 0 %}style="color: var(--color-budget-negative, #c00);"{% endif %}>{{ "%.2f"|format(row.Available) }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+{# Envelope Budget Section #}
+<div class="envelope-dashboard-section envelope-mb-3">
+  <div class="envelope-flex-between envelope-mb-2">
+    <h4 class="envelope-dashboard-section-title">Envelope Budget</h4>
+  </div>
+
+  {# Filter/Search Box #}
+  <div class="envelope-filters envelope-mb-2">
+    <div class="envelope-search-box">
+      <span class="envelope-search-icon" aria-hidden="true">🔍</span>
+      <input
+        type="text"
+        id="envelope-filter-input"
+        class="envelope-filter-input"
+        placeholder="Filter envelopes by account name..."
+        aria-label="Filter envelopes"
+      >
+    </div>
+    <div class="envelope-filter-group">
+      <label for="envelope-status-filter" class="envelope-filter-label">Status</label>
+      <select id="envelope-status-filter" class="envelope-filter-select" aria-label="Filter by status">
+        <option value="">All</option>
+        <option value="positive">Positive Balance</option>
+        <option value="negative">Overspent</option>
+        <option value="zero">Zero Balance</option>
+      </select>
+    </div>
+  </div>
+
+  {# Envelopes Table #}
+  <div class="envelope-table-container">
+    <table class="envelope-table sortable" id="envelopes-table" data-sortable data-filterable data-column-types='{"1": "currency", "2": "currency", "3": "currency"}'>
+      <thead>
+        <tr>
+          <th>Account</th>
+          <th class="num numeric">Budgeted</th>
+          <th class="num numeric">Activity</th>
+          <th class="num numeric">Available</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in bootstrap.envelopes[1] %}
+        <tr data-available="{{ row.Available }}">
+          <td>{{ row.Account }}</td>
+          <td class="num numeric">{{ "%.2f"|format(row.Budgeted) }}</td>
+          <td class="num numeric {% if row.Activity < 0 %}budget-negative{% elif row.Activity > 0 %}budget-positive{% endif %}">
+            {{ "%.2f"|format(row.Activity) }}
+          </td>
+          <td class="num numeric {% if row.Available < 0 %}budget-negative{% elif row.Available > 0 %}budget-positive{% endif %}">
+            {{ "%.2f"|format(row.Available) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# Custom JavaScript for Enhanced Filtering #}
+<script>
+(function() {
+  'use strict';
+
+  // Wait for DOM to be ready
+  function initEnvelopeFilters() {
+    const filterInput = document.getElementById('envelope-filter-input');
+    const statusFilter = document.getElementById('envelope-status-filter');
+    const table = document.getElementById('envelopes-table');
+
+    if (!filterInput || !statusFilter || !table) {
+      console.warn('Envelope filter elements not found');
+      return;
+    }
+
+    const tbody = table.querySelector('tbody');
+    if (!tbody) return;
+
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+
+    function filterRows() {
+      const searchTerm = filterInput.value.toLowerCase();
+      const statusValue = statusFilter.value;
+
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const accountCell = row.cells[0];
+        const availableValue = parseFloat(row.dataset.available || '0');
+
+        // Check search filter
+        const accountText = accountCell.textContent.toLowerCase();
+        const matchesSearch = !searchTerm || accountText.includes(searchTerm);
+
+        // Check status filter
+        let matchesStatus = true;
+        if (statusValue === 'positive') {
+          matchesStatus = availableValue > 0;
+        } else if (statusValue === 'negative') {
+          matchesStatus = availableValue < 0;
+        } else if (statusValue === 'zero') {
+          matchesStatus = Math.abs(availableValue) < 0.01;
+        }
+
+        // Show/hide row
+        if (matchesSearch && matchesStatus) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      // Update results counter (optional)
+      console.log(`Showing ${visibleCount} of ${rows.length} envelopes`);
+    }
+
+    // Add event listeners
+    filterInput.addEventListener('input', filterRows);
+    statusFilter.addEventListener('change', filterRows);
+  }
+
+  // Initialize when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initEnvelopeFilters);
+  } else {
+    initEnvelopeFilters();
+  }
+})();
+</script>

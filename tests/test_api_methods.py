@@ -174,9 +174,7 @@ class TestBootstrap:
         assert isinstance(envelope_types, list)
         assert isinstance(envelope_rows, list)
 
-    def test_bootstrap_with_negative_id_raises_fava_api_error(
-        self, envelope_extension
-    ):
+    def test_bootstrap_with_negative_id_raises_fava_api_error(self, envelope_extension):
         """bootstrap() with negative ID raises FavaAPIError."""
         with pytest.raises(FavaAPIError) as exc_info:
             envelope_extension.bootstrap(-1, "2023-01")
@@ -202,9 +200,7 @@ class TestBootstrap:
 
         assert "invalid dashboard ID" in str(exc_info.value)
 
-    def test_bootstrap_with_second_budget_id(
-        self, envelope_extension_multiple_budgets
-    ):
+    def test_bootstrap_with_second_budget_id(self, envelope_extension_multiple_budgets):
         """bootstrap() with ID=1 accesses the second budget."""
         result = envelope_extension_multiple_budgets.bootstrap(1, "2023-06")
 

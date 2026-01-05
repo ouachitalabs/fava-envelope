@@ -1,0 +1,946 @@
+/* ============================================
+   Fava Envelope Budget Extension Styles
+   ============================================ */
+
+/* CSS Custom Properties */
+:root {
+  --envelope-primary: #2e7d32;
+  --envelope-hover: #1b5e20;
+  --envelope-border: #e0e0e0;
+  --envelope-bg-light: #f5f5f5;
+  --envelope-bg-hover: #fafafa;
+  --envelope-shadow: rgba(0, 0, 0, 0.1);
+  --envelope-shadow-hover: rgba(0, 0, 0, 0.15);
+  --envelope-transition: all 0.2s ease;
+  --envelope-radius: 4px;
+  --envelope-spacing: 1rem;
+}
+
+/* ============================================
+   Navigation Tabs
+   ============================================ */
+
+.envelope-nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--envelope-border);
+  flex-wrap: wrap;
+}
+
+.envelope-nav-item {
+  padding: 0.75rem 1.25rem;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #666;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: var(--envelope-transition);
+  text-decoration: none;
+  position: relative;
+  top: 2px;
+}
+
+.envelope-nav-item:hover {
+  color: var(--envelope-primary);
+  background-color: var(--envelope-bg-hover);
+}
+
+.envelope-nav-item.active {
+  color: var(--envelope-primary);
+  border-bottom-color: var(--envelope-primary);
+  font-weight: 600;
+}
+
+/* ============================================
+   Chart Containers
+   ============================================ */
+
+.envelope-chart-container {
+  background: white;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 4px var(--envelope-shadow);
+  transition: var(--envelope-transition);
+}
+
+.envelope-chart-container:hover {
+  box-shadow: 0 4px 8px var(--envelope-shadow-hover);
+}
+
+.envelope-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.envelope-chart-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.envelope-chart-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.envelope-chart-wrapper {
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+}
+
+.envelope-chart-canvas {
+  max-width: 100%;
+  height: auto !important;
+  display: block;
+}
+
+/* Chart loading state */
+.envelope-chart-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
+  color: #999;
+  font-style: italic;
+}
+
+.envelope-chart-loading::after {
+  content: "Loading chart...";
+}
+
+/* ============================================
+   Filter Controls
+   ============================================ */
+
+.envelope-filters {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 1rem;
+  background: var(--envelope-bg-light);
+  border-radius: var(--envelope-radius);
+}
+
+.envelope-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.envelope-filter-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #666;
+  margin-bottom: 0.25rem;
+}
+
+.envelope-filter-input,
+.envelope-filter-select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  font-size: 0.9rem;
+  transition: var(--envelope-transition);
+  background: white;
+}
+
+.envelope-filter-input:focus,
+.envelope-filter-select:focus {
+  outline: none;
+  border-color: var(--envelope-primary);
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+}
+
+.envelope-filter-input {
+  min-width: 200px;
+}
+
+.envelope-filter-select {
+  min-width: 150px;
+  cursor: pointer;
+}
+
+/* Search box specific styles */
+.envelope-search-box {
+  position: relative;
+  flex: 1;
+  min-width: 250px;
+}
+
+.envelope-search-box input {
+  width: 100%;
+  padding-left: 2.5rem;
+}
+
+.envelope-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #999;
+  pointer-events: none;
+}
+
+/* ============================================
+   Enhanced Table Styles
+   ============================================ */
+
+.envelope-table-container {
+  overflow-x: auto;
+  margin-bottom: 2rem;
+  border-radius: var(--envelope-radius);
+  box-shadow: 0 2px 4px var(--envelope-shadow);
+}
+
+.envelope-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.envelope-table thead {
+  background: var(--envelope-bg-light);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.envelope-table th {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: #333;
+  border-bottom: 2px solid var(--envelope-border);
+  cursor: pointer;
+  user-select: none;
+  transition: var(--envelope-transition);
+  position: relative;
+}
+
+.envelope-table th:hover {
+  background-color: #e8e8e8;
+}
+
+.envelope-table th.sortable::after {
+  content: "⇅";
+  margin-left: 0.5rem;
+  color: #ccc;
+  font-size: 0.85em;
+}
+
+.envelope-table th.sort-asc::after {
+  content: "↑";
+  color: var(--envelope-primary);
+}
+
+.envelope-table th.sort-desc::after {
+  content: "↓";
+  color: var(--envelope-primary);
+}
+
+.envelope-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--envelope-border);
+  transition: var(--envelope-transition);
+}
+
+.envelope-table tbody tr:hover {
+  background-color: var(--envelope-bg-hover);
+}
+
+.envelope-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Numeric columns */
+.envelope-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Budget status indicators */
+.envelope-table .budget-positive {
+  color: var(--color-budget-positive, #2e7d32);
+  font-weight: 500;
+}
+
+.envelope-table .budget-negative {
+  color: var(--color-budget-negative, #c62828);
+  font-weight: 500;
+}
+
+.envelope-table .budget-warning {
+  color: #f57c00;
+  font-weight: 500;
+}
+
+/* Zebra striping */
+.envelope-table tbody tr:nth-child(even) {
+  background-color: #fafafa;
+}
+
+.envelope-table tbody tr:nth-child(even):hover {
+  background-color: var(--envelope-bg-hover);
+}
+
+/* ============================================
+   Buttons
+   ============================================ */
+
+.envelope-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  background: white;
+  color: #333;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--envelope-transition);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.envelope-btn:hover {
+  background-color: var(--envelope-bg-light);
+  border-color: #999;
+}
+
+.envelope-btn:active {
+  transform: translateY(1px);
+}
+
+.envelope-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.envelope-btn-primary {
+  background: var(--envelope-primary);
+  color: white;
+  border-color: var(--envelope-primary);
+}
+
+.envelope-btn-primary:hover {
+  background: var(--envelope-hover);
+  border-color: var(--envelope-hover);
+}
+
+.envelope-btn-secondary {
+  background: #757575;
+  color: white;
+  border-color: #757575;
+}
+
+.envelope-btn-secondary:hover {
+  background: #616161;
+  border-color: #616161;
+}
+
+.envelope-btn-small {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.envelope-btn-icon {
+  padding: 0.5rem;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ============================================
+   Modal/Dialog Styles
+   ============================================ */
+
+.envelope-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  animation: fadeIn 0.2s forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+.envelope-modal {
+  background: white;
+  border-radius: var(--envelope-radius);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: scale(0.9);
+  animation: scaleIn 0.2s forwards;
+}
+
+@keyframes scaleIn {
+  to {
+    transform: scale(1);
+  }
+}
+
+.envelope-modal-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--envelope-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.envelope-modal-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+  color: #333;
+}
+
+.envelope-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #999;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: var(--envelope-transition);
+}
+
+.envelope-modal-close:hover {
+  background: var(--envelope-bg-light);
+  color: #333;
+}
+
+.envelope-modal-body {
+  padding: 1.5rem;
+}
+
+.envelope-modal-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--envelope-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* Form fields in modals */
+.envelope-form-group {
+  margin-bottom: 1.25rem;
+}
+
+.envelope-form-label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.envelope-form-input,
+.envelope-form-textarea {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  font-size: 0.95rem;
+  transition: var(--envelope-transition);
+  font-family: inherit;
+}
+
+.envelope-form-input:focus,
+.envelope-form-textarea:focus {
+  outline: none;
+  border-color: var(--envelope-primary);
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+}
+
+.envelope-form-textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.envelope-form-help {
+  font-size: 0.85rem;
+  color: #666;
+  margin-top: 0.25rem;
+}
+
+.envelope-form-error {
+  color: var(--color-budget-negative, #c62828);
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+/* ============================================
+   Debt Payoff Calculator Specific Styles
+   ============================================ */
+
+.envelope-debt-calculator {
+  background: white;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.envelope-debt-input-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.envelope-debt-results {
+  background: var(--envelope-bg-light);
+  padding: 1.5rem;
+  border-radius: var(--envelope-radius);
+  margin-top: 1.5rem;
+}
+
+.envelope-debt-result-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--envelope-border);
+}
+
+.envelope-debt-result-item:last-child {
+  border-bottom: none;
+}
+
+.envelope-debt-result-label {
+  font-weight: 500;
+  color: #666;
+}
+
+.envelope-debt-result-value {
+  font-weight: 600;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+}
+
+.envelope-debt-result-value.highlight {
+  color: var(--envelope-primary);
+  font-size: 1.1rem;
+}
+
+/* ============================================
+   Loading States
+   ============================================ */
+
+.envelope-loading {
+  position: relative;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.envelope-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  margin-left: -16px;
+  border: 3px solid var(--envelope-border);
+  border-top-color: var(--envelope-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.envelope-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--envelope-border);
+  border-top-color: var(--envelope-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ============================================
+   Dashboard Layout
+   ============================================ */
+
+.envelope-dashboard {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.envelope-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.envelope-dashboard-section {
+  background: white;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  padding: 1.5rem;
+}
+
+.envelope-dashboard-section-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+/* ============================================
+   Cards and Stats
+   ============================================ */
+
+.envelope-stat-card {
+  background: white;
+  border: 1px solid var(--envelope-border);
+  border-radius: var(--envelope-radius);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: var(--envelope-transition);
+}
+
+.envelope-stat-card:hover {
+  box-shadow: 0 4px 8px var(--envelope-shadow-hover);
+}
+
+.envelope-stat-label {
+  font-size: 0.85rem;
+  color: #666;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.envelope-stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+}
+
+.envelope-stat-change {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.envelope-stat-change.positive {
+  color: var(--color-budget-positive, #2e7d32);
+}
+
+.envelope-stat-change.negative {
+  color: var(--color-budget-negative, #c62828);
+}
+
+/* ============================================
+   Badges and Tags
+   ============================================ */
+
+.envelope-badge {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.envelope-badge-success {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.envelope-badge-warning {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.envelope-badge-danger {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.envelope-badge-info {
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+/* ============================================
+   Responsive Design
+   ============================================ */
+
+@media (max-width: 768px) {
+  .envelope-nav {
+    flex-direction: column;
+    border-bottom: none;
+  }
+
+  .envelope-nav-item {
+    border-bottom: 1px solid var(--envelope-border);
+    border-left: 3px solid transparent;
+    top: 0;
+  }
+
+  .envelope-nav-item.active {
+    border-bottom-color: var(--envelope-border);
+    border-left-color: var(--envelope-primary);
+  }
+
+  .envelope-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .envelope-filter-input,
+  .envelope-filter-select,
+  .envelope-search-box {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .envelope-chart-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .envelope-chart-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .envelope-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .envelope-debt-input-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .envelope-table-container {
+    overflow-x: scroll;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .envelope-modal {
+    width: 95%;
+    margin: 1rem;
+  }
+
+  .envelope-modal-footer {
+    flex-direction: column;
+  }
+
+  .envelope-modal-footer .envelope-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .envelope-table th,
+  .envelope-table td {
+    padding: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+  }
+
+  .envelope-stat-value {
+    font-size: 1.5rem;
+  }
+
+  .envelope-chart-container {
+    padding: 1rem;
+  }
+}
+
+/* ============================================
+   Utilities
+   ============================================ */
+
+.envelope-hidden {
+  display: none !important;
+}
+
+.envelope-text-center {
+  text-align: center;
+}
+
+.envelope-text-right {
+  text-align: right;
+}
+
+.envelope-mb-1 {
+  margin-bottom: 0.5rem;
+}
+
+.envelope-mb-2 {
+  margin-bottom: 1rem;
+}
+
+.envelope-mb-3 {
+  margin-bottom: 1.5rem;
+}
+
+.envelope-mt-1 {
+  margin-top: 0.5rem;
+}
+
+.envelope-mt-2 {
+  margin-top: 1rem;
+}
+
+.envelope-mt-3 {
+  margin-top: 1.5rem;
+}
+
+.envelope-flex {
+  display: flex;
+}
+
+.envelope-flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.envelope-flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.envelope-gap-1 {
+  gap: 0.5rem;
+}
+
+.envelope-gap-2 {
+  gap: 1rem;
+}
+
+.envelope-gap-3 {
+  gap: 1.5rem;
+}
+
+/* ============================================
+   Accessibility
+   ============================================ */
+
+.envelope-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Focus styles for keyboard navigation */
+.envelope-btn:focus-visible,
+.envelope-filter-input:focus-visible,
+.envelope-filter-select:focus-visible,
+.envelope-form-input:focus-visible,
+.envelope-form-textarea:focus-visible {
+  outline: 2px solid var(--envelope-primary);
+  outline-offset: 2px;
+}
+
+.envelope-nav-item:focus-visible {
+  outline: 2px solid var(--envelope-primary);
+  outline-offset: -2px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .envelope-table th,
+  .envelope-table td {
+    border-color: currentColor;
+  }
+
+  .envelope-btn {
+    border-width: 2px;
+  }
+}
+
+/* ============================================
+   Print Styles
+   ============================================ */
+
+@media print {
+  .envelope-nav,
+  .envelope-filters,
+  .envelope-chart-actions,
+  .envelope-btn,
+  .envelope-modal-overlay {
+    display: none !important;
+  }
+
+  .envelope-chart-container,
+  .envelope-table-container,
+  .envelope-dashboard-section {
+    box-shadow: none;
+    border: 1px solid #000;
+    page-break-inside: avoid;
+  }
+
+  .envelope-table {
+    font-size: 10pt;
+  }
+}

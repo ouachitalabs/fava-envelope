@@ -52,9 +52,7 @@ class BeancountEnvelope:
         # Compute start of period
         # TODO get start date from journal
         today = datetime.date.today()
-        self.date_start = datetime.datetime.strptime(
-            self.start_date, "%Y-%m"
-        ).date()
+        self.date_start = datetime.datetime.strptime(self.start_date, "%Y-%m").date()
 
         # TODO should be able to assert errors
 
@@ -119,9 +117,7 @@ class BeancountEnvelope:
         months = []
         date_current = self.date_start
         while date_current < self.date_end:
-            months.append(
-                f"{date_current.year}-{str(date_current.month).zfill(2)}"
-            )
+            months.append(f"{date_current.year}-{str(date_current.month).zfill(2)}")
             month = date_current.month - 1 + 1
             year = date_current.year + month // 12
             month = month % 12 + 1
@@ -167,9 +163,9 @@ class BeancountEnvelope:
                         row[month, "budgeted"] + row[month, "activity"]
                     )
                 else:
-                    prev_available = self.envelope_df[
-                        months[index2 - 1], "available"
-                    ][index]
+                    prev_available = self.envelope_df[months[index2 - 1], "available"][
+                        index
+                    ]
                     if prev_available > 0 or self.negative_rollover:
                         self.envelope_df.loc[index, (month, "available")] = (
                             prev_available
@@ -189,9 +185,7 @@ class BeancountEnvelope:
                 overspent = Decimal(0.00)
                 for index2, row in self.envelope_df.iterrows():
                     if row[months[index - 1], "available"] < Decimal(0.00):
-                        overspent += Decimal(
-                            row[months[index - 1], "available"]
-                        )
+                        overspent += Decimal(row[months[index - 1], "available"])
                 self.income_df.loc["Overspent", month] = overspent
 
         # Set Budgeted for month
@@ -260,8 +254,7 @@ class BeancountEnvelope:
             contains_budget_accounts = False
             for posting in entry.postings:
                 if any(
-                    regexp.match(posting.account)
-                    for regexp in self.budget_accounts
+                    regexp.match(posting.account) for regexp in self.budget_accounts
                 ):
                     contains_budget_accounts = True
                     break
@@ -293,15 +286,11 @@ class BeancountEnvelope:
                         continue
 
                 if account_type == self.acctypes.income or (
-                    any(
-                        regexp.match(account)
-                        for regexp in self.income_accounts
-                    )
+                    any(regexp.match(account) for regexp in self.income_accounts)
                 ):
                     account = "Income"
                 elif any(
-                    regexp.match(posting.account)
-                    for regexp in self.budget_accounts
+                    regexp.match(posting.account) for regexp in self.budget_accounts
                 ):
                     continue
                 # TODO WARn of any assets / liabilities left
@@ -315,9 +304,7 @@ class BeancountEnvelope:
             for month, balance in sorted(months.items()):
                 year, mth = month
                 date = datetime.date(year, mth, 1)
-                balance = balance.reduce(
-                    convert.get_value, self.price_map, date
-                )
+                balance = balance.reduce(convert.get_value, self.price_map, date)
                 balance = balance.reduce(
                     convert.convert_position,
                     self.currency,
@@ -346,18 +333,16 @@ class BeancountEnvelope:
 
                 month_str = f"{str(month[0])}-{str(month[1]).zfill(2)}"
                 if account == "Income":
-                    self.income_df.loc["Avail Income", month_str] = Decimal(
+                    self.income_df.loc["Avail Income", month_str] = Decimal(temp)
+                else:
+                    self.envelope_df.loc[account, (month_str, "budgeted")] = Decimal(
+                        0.00
+                    )
+                    self.envelope_df.loc[account, (month_str, "activity")] = Decimal(
                         temp
                     )
-                else:
-                    self.envelope_df.loc[account, (month_str, "budgeted")] = (
-                        Decimal(0.00)
-                    )
-                    self.envelope_df.loc[account, (month_str, "activity")] = (
-                        Decimal(temp)
-                    )
-                    self.envelope_df.loc[account, (month_str, "available")] = (
-                        Decimal(0.00)
+                    self.envelope_df.loc[account, (month_str, "available")] = Decimal(
+                        0.00
                     )
 
     def _calc_budget_budgeted(self):
@@ -367,20 +352,15 @@ class BeancountEnvelope:
                 if e.values[0].value == "allocate":
                     month = f"{e.date.year}-{e.date.month:02}"
                     try:
-                        _ = self.envelope_df.loc[
-                            e.values[1].value, (month, "budgeted")
-                        ]
+                        _ = self.envelope_df.loc[e.values[1].value, (month, "budgeted")]
                     except KeyError:
-                        self.envelope_df.loc[
-                            e.values[1].value, (month, "budgeted")
-                        ] = Decimal(0.00)
+                        self.envelope_df.loc[e.values[1].value, (month, "budgeted")] = (
+                            Decimal(0.00)
+                        )
 
-                    self.envelope_df.loc[
-                        e.values[1].value, (month, "budgeted")
-                    ] = Decimal(
-                        self.envelope_df.loc[
-                            e.values[1].value, (month, "budgeted")
-                        ]
-                    ) + Decimal(
-                        e.values[2].value
+                    self.envelope_df.loc[e.values[1].value, (month, "budgeted")] = (
+                        Decimal(
+                            self.envelope_df.loc[e.values[1].value, (month, "budgeted")]
+                        )
+                        + Decimal(e.values[2].value)
                     )

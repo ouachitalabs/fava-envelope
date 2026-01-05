@@ -9,9 +9,7 @@ from fava_envelope.modules.beancount_envelope import BeancountEnvelope
 
 
 def main():
-    logging.basicConfig(
-        level=logging.INFO, format="%(levelname)-8s: %(message)s"
-    )
+    logging.basicConfig(level=logging.INFO, format="%(levelname)-8s: %(message)s")
     parser = argparse.ArgumentParser(description="beancount_envelope")
     parser.add_argument("filename", help="path to beancount journal file")
     args = parser.parse_args()
